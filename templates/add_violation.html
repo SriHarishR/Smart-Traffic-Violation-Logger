@@ -1,0 +1,146 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="container">
+  <h3 class="text-center mb-4 fw-bold text-primary">Add Traffic Violation Record</h3>
+
+  <form method="POST" id="violationForm">
+    <div class="card p-4 shadow-sm bg-white">
+      <!-- VEHICLE NUMBER SECTION -->
+      <div class="mb-3">
+        <label class="form-label fw-semibold">
+          Vehicle Number (e.g., TN59AS5778)
+        </label>
+        <input type="text" name="vehicle_number" id="vehicle_number"
+               placeholder="Enter vehicle number" class="form-control mb-1" required>
+        <small id="vehicleError" class="text-danger"></small>
+      </div>
+
+      <!-- VIOLATION ENTRIES SECTION -->
+      <div id="violationsContainer">
+        <div class="violation-item border p-3 mb-3 rounded">
+          <div class="row align-items-end">
+            <div class="col-md-6">
+              <label class="form-label">Violation Type</label>
+              <select name="violation_type[]" class="form-control mb-2" required onchange="setFineAmountMultiple(this)">
+                <option value="">-- Select Violation Type --</option>
+                <option value="No Helmet">No Helmet</option>
+                <option value="Drunk Driving">Drunk Driving</option>
+                <option value="Over Speeding">Over Speeding</option>
+                <option value="No Seatbelt">No Seatbelt</option>
+                <option value="Signal Jumping">Signal Jumping</option>
+                <option value="Using Mobile While Driving">Using Mobile While Driving</option>
+                <option value="Triple Riding (2 Wheeler)">Triple Riding (2 Wheeler)</option>
+                <option value="No Driving License">No Driving License</option>
+                <option value="Wrong Side Driving">Wrong Side Driving</option>
+              </select>
+            </div>
+
+            <div class="col-md-4">
+              <label class="form-label">Fine (₹)</label>
+              <input type="number" name="fine_amount[]" class="form-control mb-2" readonly>
+            </div>
+
+            <div class="col-md-2 text-center">
+              <button type="button" class="btn btn-outline-success w-100" onclick="addFine()">+</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- LOCATION -->
+      <div class="input-group mb-3">
+        <input type="text" name="location" id="location" class="form-control"
+               placeholder="Enter or detect location" required>
+        <button type="button" class="btn btn-outline-primary" onclick="getLocation()">📍</button>
+      </div>
+
+      <!-- DATE -->
+      <div class="mb-3">
+        <label class="form-label">Date</label>
+        <input type="date" name="date" class="form-control" required>
+      </div>
+
+      <!-- TOTAL -->
+      <div class="text-center mt-3">
+        <h5>Total Fine: ₹<span id="totalFine">0</span></h5>
+        <button type="submit" class="btn btn-success mt-3 px-4">Submit Violation</button>
+      </div>
+    </div>
+  </form>
+</div>
+
+<script>
+// === FINE RATE MAP ===
+const fineMap = {
+  "No Helmet": 1000,
+  "Drunk Driving": 10000,
+  "Over Speeding": 2000,
+  "No Seatbelt": 1000,
+  "Signal Jumping": 1000,
+  "Using Mobile While Driving": 5000,
+  "Triple Riding (2 Wheeler)": 1000,
+  "No Driving License": 5000,
+  "Wrong Side Driving": 1500
+};
+
+// === VALIDATE VEHICLE NUMBER ===
+document.getElementById('vehicle_number').addEventListener('input', () => {
+  const input = document.getElementById('vehicle_number');
+  const error = document.getElementById('vehicleError');
+  const pattern = /^[A-Z]{2}\d{2}[A-Z]{2}\d{4}$/; // TN59AS5778 pattern
+
+  if (!pattern.test(input.value)) {
+    error.textContent = "Invalid format! Example: TN59AS5778";
+    input.classList.add("is-invalid");
+  } else {
+    error.textContent = "";
+    input.classList.remove("is-invalid");
+  }
+});
+
+// === AUTO FINE ASSIGNMENT ===
+function setFineAmountMultiple(select) {
+  const fineInput = select.closest('.row').querySelector('input[name="fine_amount[]"]');
+  fineInput.value = fineMap[select.value] || "";
+  calculateTotalFine();
+}
+
+// === ADD NEW FINE ENTRY FOR SAME VEHICLE ===
+function addFine() {
+  const container = document.getElementById("violationsContainer");
+  const clone = container.firstElementChild.cloneNode(true);
+  clone.querySelector('select').selectedIndex = 0;
+  clone.querySelector('input[name="fine_amount[]"]').value = "";
+  container.appendChild(clone);
+  calculateTotalFine();
+}
+
+// === LOCATION DETECTION ===
+function getLocation() {
+  if (navigator.geolocation) {
+    navigator.geolocation.getCurrentPosition(pos => {
+      const lat = pos.coords.latitude.toFixed(3);
+      const lon = pos.coords.longitude.toFixed(3);
+      document.getElementById("location").value = `Lat: ${lat}, Lon: ${lon}`;
+    }, () => alert("Unable to access location"));
+  } else {
+    alert("Geolocation not supported");
+  }
+}
+
+// === CALCULATE TOTAL FINE ===
+function calculateTotalFine() {
+  let total = 0;
+  document.querySelectorAll('input[name="fine_amount[]"]').forEach(i => {
+    total += parseFloat(i.value) || 0;
+  });
+  document.getElementById("totalFine").textContent = total;
+}
+
+document.addEventListener('input', e => {
+  if (e.target.name === "fine_amount[]" || e.target.name === "violation_type[]") {
+    calculateTotalFine();
+  }
+});
+</script>
+{% endblock %}

@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+{% block content %}
+
+<div class="page-card mt-4">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h3 class="fw-bold text-primary mb-0">
+      <i class="bi bi-clipboard-data me-2"></i> All Violation Records
+    </h3>
+
+    <!-- Search bar -->
+    <div class="d-flex gap-2">
+      <input type="text" id="searchInput" class="form-control" placeholder="Search by vehicle number...">
+      <select id="statusFilter" class="form-select">
+        <option value="">All</option>
+        <option value="Paid">Paid</option>
+        <option value="Unpaid">Unpaid</option>
+      </select>
+    </div>
+  </div>
+
+  {% if data %}
+  <div class="table-responsive">
+    <table id="violationsTable" class="table table-bordered align-middle shadow-sm">
+      <thead class="table-dark">
+        <tr>
+          <th>ID</th>
+          <th>Vehicle</th>
+          <th>Type</th>
+          <th>Location</th>
+          <th>Date</th>
+          <th>Fine (₹)</th>
+          <th>Status</th>
+          <th>QR</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for v in data %}
+        <tr>
+          <td>{{ v.id }}</td>
+          <td class="fw-semibold text-uppercase">{{ v.vehicle_number }}</td>
+          <td>{{ v.violation_type }}</td>
+          <td>{{ v.location }}</td>
+          <td>{{ v.date }}</td>
+          <td class="fw-semibold text-danger">{{ v.fine_amount }}</td>
+          <td>
+            {% if v.status == "Paid" %}
+              <span class="badge bg-success px-3 py-2">Paid</span>
+            {% else %}
+              <span class="badge bg-danger px-3 py-2">Unpaid</span>
+            {% endif %}
+          </td>
+          <td>
+            {% if v.qr_code %}
+              <img src="data:image/png;base64,{{ v.qr_code }}" width="70" height="70"
+                   class="rounded border border-2 border-light shadow-sm">
+            {% endif %}
+          </td>
+          <td class="text-center">
+            <div class="d-flex justify-content-center gap-2">
+              {% if v.status == "Unpaid" %}
+                <a href="/update/{{ v.id }}" class="btn btn-warning btn-sm">
+                  <i class="bi bi-currency-rupee"></i> Mark Paid
+                </a>
+              {% endif %}
+              <form method="POST" action="/delete/{{ v.id }}"
+                    onsubmit="return confirm('Are you sure you want to delete Violation ID {{ v.id }}?')">
+                <button type="submit" class="btn btn-danger btn-sm">
+                  <i class="bi bi-trash"></i> Delete
+                </button>
+              </form>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+    <p class="text-center text-muted mt-4">No violation records found. Add some violations first.</p>
+  {% endif %}
+</div>
+
+<script>
+// === FILTERING BY SEARCH AND STATUS ===
+const searchInput = document.getElementById('searchInput');
+const statusFilter = document.getElementById('statusFilter');
+const tableRows = document.querySelectorAll('#violationsTable tbody tr');
+
+function filterTable() {
+  const searchValue = searchInput.value.toLowerCase();
+  const statusValue = statusFilter.value;
+
+  tableRows.forEach(row => {
+    const vehicle = row.cells[1].textContent.toLowerCase();
+    const status = row.cells[6].textContent.trim();
+    const matchesSearch = vehicle.includes(searchValue);
+    const matchesStatus = statusValue === "" || status === statusValue;
+
+    row.style.display = matchesSearch && matchesStatus ? "" : "none";
+  });
+}
+
+searchInput.addEventListener('keyup', filterTable);
+statusFilter.addEventListener('change', filterTable);
+</script>
+
+{% endblock %}
