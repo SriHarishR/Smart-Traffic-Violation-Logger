@@ -1,4 +1,4 @@
-#Smart Traffic Violation Logger
+##Smart Traffic Violation Logger
 
 A Flask-based web application to digitally log and manage traffic violations.
 Includes QR code generation for challans, payment status tracking, and admin login.
